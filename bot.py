@@ -1,5 +1,6 @@
 import os
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters
 import subprocess
@@ -20,17 +21,18 @@ async def start(update, context):
 
 async def download(update, context):
     url = update.message.text
-    status_msg = await update.message.reply_text('Descargando...')
+    status_msg = await update.message.reply_text('Descargando... (esto puede tardar)')
     
     try:
-        # Descargamos el mejor audio disponible sin convertir (sin ffmpeg)
-        subprocess.run(["yt-dlp", "-f", "bestaudio", "-o", "musica.webm", url], check=True)
+        # Añadimos --user-agent para parecer un navegador real y evitar el error 403
+        cmd = ["yt-dlp", "-f", "bestaudio", "--user-agent", "Mozilla/5.0", "-o", "musica.webm", url]
+        subprocess.run(cmd, check=True)
         
         await update.message.reply_audio(audio=open('musica.webm', 'rb'))
         os.remove('musica.webm')
         await context.bot.delete_message(chat_id=update.effective_chat.id, message_id=status_msg.message_id)
     except Exception as e:
-        await update.message.reply_text(f'Error: {str(e)}')
+        await update.message.reply_text(f'Error: YouTube ha bloqueado temporalmente este servidor. Intenta más tarde.')
 
 if __name__ == '__main__':
     threading.Thread(target=run_server, daemon=True).start()
